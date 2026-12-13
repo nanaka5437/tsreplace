@@ -3927,6 +3927,9 @@ int runTSReplaceCLI(const int argc, const TCHAR **argv) {
     }
 
     // 出力やログを、読み込むファイルに書き込まないようにする
+    // カットリストとログの "-" は標準入出力ではなく、通常のファイル名。
+    if (prm.cutList == _T("-")) prm.cutList = _T("./-");
+    if (prm.logfile == _T("-")) prm.logfile = _T("./-");
     if (is_same_regular_file(prm.output, prm.cutList)) {
         _ftprintf(stderr, _T("ERROR: output and cut list file cannot be the same.\n"));
         return 1;

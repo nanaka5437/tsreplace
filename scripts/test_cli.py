@@ -107,6 +107,21 @@ class Tester:
         assert self.execute()[0] == 0
         assert self.output.read_bytes() == expected, "既存の出力の内容が残っています"
 
+    def test_literal_dash_paths(self):
+        # Only input, replacement and output use "-" for standard streams.
+        dash = self.root / "-"
+        original = self.cut.read_bytes()
+        for options, message in (
+            (["--cut-list", "-", "-o", "./-"], b"output and cut list"),
+            (["--log", "-", "-o", "./-"], b"log and output"),
+            (["--log", "-", "--cut-list", "-", "-o", self.output], b"log and cut list"),
+        ):
+            dash.write_bytes(original)
+            result = subprocess.run([self.exe, "-i", self.input, "-r", self.replacement, *options],
+                                    cwd=self.root, capture_output=True, timeout=TIMEOUT)
+            assert dash.read_bytes() == original, options
+            assert result.returncode == 1 and message in result.stderr, result.stderr
+
     def test_same_file(self):
         self.output.unlink(missing_ok=True)
         for log, name in ((self.input, "input"), (self.replacement, "replace"), (self.cut, "cut list"), (self.output, "output"),
