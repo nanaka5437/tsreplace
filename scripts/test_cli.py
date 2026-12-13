@@ -145,6 +145,17 @@ class Tester:
                     assert text.startswith("<!DOCTYPE html>") and text.count("<body>") == 1, (name, text[:200])
                     assert text.count("</html>") == 1 and text.endswith("</html>\n"), (name, text[-200:])
 
+    def test_html_log_incomplete_footer(self):
+        log = self.root / "interrupted.html"
+        original = b"<!DOCTYPE html>\n<html>\n<body>\n<div>previous recording</div>\n"
+        log.write_bytes(original)
+        for count in (1, 2):
+            assert self.execute("--log", log)[0] == 0
+            data = log.read_bytes()
+            assert data.startswith(original), data[:100]
+            assert data.count(b"Target service ID 101") == count
+            assert data.count(b"</html>") == 1 and data.endswith(b"</html>\n")
+
     def test_same_file_case_windows(self):
         if os.name != "nt":
             return
