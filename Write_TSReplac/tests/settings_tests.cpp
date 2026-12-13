@@ -103,6 +103,8 @@ int wmain() {
         bad = values; bad.encoder.clear(); invalid([&] { bad.save(); }, IDC_ENCODER_PATH);
         bad = values; bad.encoderOptions.clear(); invalid([&] { bad.save(); }, IDC_ENCODER_OPTIONS);
         bad = values; bad.tsOptions = L"-o forbidden.ts"; invalid([&] { bad.save(); }, IDC_TS_OPTIONS);
+        bad = values; bad.tsOptions = L"--service -o forbidden.ts"; invalid([&] { bad.save(); }, IDC_TS_OPTIONS);
+        bad = values; bad.builtin = true; bad.tsOptions = L"-s --cut-list cuts.txt"; invalid([&] { bad.save(); }, IDC_TS_OPTIONS);
         bad = values; bad.builtin = true; bad.bitrate = L"999999999999999999"; invalid([&] { bad.save(); }, IDC_BITRATE);
         bad = values; bad.builtin = true; bad.threads = L"17"; invalid([&] { bad.save(); }, IDC_THREADS);
         bad = values; bad.builtin = true; bad.gop = L"0"; invalid([&] { bad.save(); }, IDC_GOP);

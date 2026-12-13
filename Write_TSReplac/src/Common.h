@@ -72,7 +72,8 @@ inline void parseTsOptions(const NativeString& options, bool useBuiltin, Builtin
             arg == TSR_T("-e") || arg == TSR_T("--encoder") || arg == TSR_T("-r") || arg == TSR_T("--replace")) invalid = true;
         if (useBuiltin && (arg == TSR_T("--cut-list") || arg == TSR_T("--replace-delay") || arg == TSR_T("--end-at-replace-eof"))) invalid = true;
         if ((arg == TSR_T("--service") || arg == TSR_T("-s")) && i + 1 < args.size()) {
-            const auto& value = args[++i];
+            // A missing service value must not hide the next reserved option.
+            const auto& value = args[i + 1];
             size_t used = 0;
             long number = -1;
             const bool hex = value.rfind(TSR_T("0x"), 0) == 0 || value.rfind(TSR_T("0X"), 0) == 0;
