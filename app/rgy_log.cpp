@@ -354,19 +354,11 @@ void RGYLog::writeFileHeader(const TCHAR *pDstFilename) {
     int dstFilenameLen = (int)_tcslen(pDstFilename);
     static const TCHAR *const SEP5 = _T("-----");
     int sep_count = (std::max)(16, dstFilenameLen / 5 + 1);
-    if (m_bHtml) {
-        fileHeader += _T("<hr>");
-    } else {
-        for (int i = 0; i < sep_count; i++)
-            fileHeader += SEP5;
-    }
+    for (int i = 0; i < sep_count; i++)
+        fileHeader += SEP5;
     fileHeader += _T("\n") + str_replace(tstring(pDstFilename), _T("%"), _T("%%")) + _T("\n");
-    if (m_bHtml) {
-        fileHeader += _T("<hr>");
-    } else {
-        for (int i = 0; i < sep_count; i++)
-            fileHeader += SEP5;
-    }
+    for (int i = 0; i < sep_count; i++)
+        fileHeader += SEP5;
     fileHeader += _T("\n");
     write(RGY_LOG_INFO, RGY_LOGT_CORE, fileHeader.c_str());
 
@@ -401,18 +393,22 @@ void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TC
         return;
     }
 
-    auto convert_to_html = [log_level](std::string str) {
-        //str = str_replace(str, "<", "&lt;");
-        //str = str_replace(str, ">", "&gt;");
-        //str = str_replace(str, "&", "&amp;");
-        //str = str_replace(str, "\"", "&quot;");
-
-        auto strLines = split(str, "\n");
-
+    auto convert_to_html = [log_level](const std::string& str) {
+        const auto level = rgy_log_level_to_str(log_level);
+        const auto cssClass = level ? tchar_to_string(level, CP_UTF8) : std::string("info");
         std::string strHtml;
-        for (uint32_t i = 0; i < strLines.size() - 1; i++) {
-            strHtml += strsprintf("<div class=\"%s\">", rgy_log_level_to_str(log_level));
-            strHtml += strLines[i];
+        for (size_t i = 0; i < str.size();) {
+            strHtml += "<div class=\"" + cssClass + "\">";
+            while (i < str.size() && str[i] != '\n') {
+                const char ch = str[i++];
+                switch (ch) {
+                case '&': strHtml += "&amp;"; break;
+                case '<': strHtml += "&lt;"; break;
+                case '>': strHtml += "&gt;"; break;
+                default: strHtml += ch; break;
+                }
+            }
+            if (i < str.size()) ++i;
             strHtml += "</div>\n";
         }
         return strHtml;
@@ -462,18 +458,12 @@ void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TC
     bool stderr_write_to_console = 0 != GetConsoleMode(hStdErr, &mode); //stderrの出力先がコンソールかどうか
     if (m_pStrLog.length() > 0 || !stderr_write_to_console) {
         buffer_char = tchar_to_string(buffer, (m_bHtml) ? CP_UTF8 : CP_THREAD_ACP);
-        if (m_bHtml) {
-            buffer_char = convert_to_html(buffer_char);
-        }
         buffer_ptr = &buffer_char[0];
     }
 #else
     const char *buffer_ptr = &buffer[0];
     if (m_bHtml) {
         buffer_char = wstring_to_string(char_to_wstring(buffer_ptr), CP_UTF8);
-        if (m_bHtml) {
-            buffer_char = convert_to_html(buffer_char);
-        }
         buffer_ptr = &buffer_char[0];
     }
 #endif
@@ -488,7 +478,12 @@ void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TC
                 _fseeki64(fp_log, 0, SEEK_SET);
                 _fseeki64(fp_log, pos -1 * strlen(HTML_FOOTER), SEEK_CUR);
             }
-            fwrite(buffer_ptr, 1, strlen(buffer_ptr), fp_log);
+            if (m_bHtml) {
+                const auto html = convert_to_html(buffer_char);
+                fwrite(html.data(), 1, html.size(), fp_log);
+            } else {
+                fwrite(buffer_ptr, 1, strlen(buffer_ptr), fp_log);
+            }
             if (m_bHtml) {
                 fwrite(HTML_FOOTER, 1, strlen(HTML_FOOTER), fp_log);
             }

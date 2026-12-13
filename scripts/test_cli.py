@@ -118,6 +118,18 @@ class Tester:
         assert not self.output.exists()
         assert self.execute("--log", os.devnull, output=os.devnull)[0] == 0
 
+    def test_html_log_text(self):
+        log = self.root / "text.html"
+        log.unlink(missing_ok=True)
+        source = self.root / "a&amp;b.ts"
+        source.write_bytes(self.input.read_bytes())
+        code, stderr = self.execute("--log", log, "--log-level", "debug", source=source)
+        assert code == 0, stderr
+        html = log.read_text(encoding="utf-8")
+        assert "a&amp;amp;b.ts" in html, "HTML log lost literal filename"
+        assert '<div class="debug">' in html
+        assert source.name in stderr and '<div class="' not in stderr, stderr[:300]
+
     def test_log_file(self):
         for name in ("log.html", "log.htm", "log.txt"):
             log = self.root / name
