@@ -396,6 +396,19 @@ void RGYLog::writeFileFooter() {
     write(RGY_LOG_INFO, RGY_LOGT_CORE, _T("\n\n"));
 }
 
+// An interrupted write can leave a valid log without its closing tags.
+static bool seekHtmlAppend(FILE *fp, const char *footer) {
+    if (_fseeki64(fp, 0, SEEK_END) != 0) return false;
+    const auto end = _ftelli64(fp);
+    if (end < 0) return false;
+    const auto length = static_cast<int64_t>(strlen(footer));
+    if (end < length) return true;
+    std::string tail(static_cast<size_t>(length), '\0');
+    if (_fseeki64(fp, end - length, SEEK_SET) != 0
+        || fread(tail.data(), 1, tail.size(), fp) != tail.size()) return false;
+    return _fseeki64(fp, tail == footer ? end - length : end, SEEK_SET) == 0;
+}
+
 void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TCHAR *buffer, bool file_only) {
     if (log_level < m_nLogLevel.get(logtype)) {
         return;
@@ -482,15 +495,11 @@ void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TC
         FILE *fp_log = NULL;
         //logはANSI(まあようはShift-JIS)で保存する
         if (0 == _tfopen_s(&fp_log, m_pStrLog.c_str(), (m_bHtml) ? _T("rb+") : _T("a")) && fp_log) {
-            if (m_bHtml) {
-                _fseeki64(fp_log, 0, SEEK_END);
-                int64_t pos = _ftelli64(fp_log);
-                _fseeki64(fp_log, 0, SEEK_SET);
-                _fseeki64(fp_log, pos -1 * strlen(HTML_FOOTER), SEEK_CUR);
-            }
-            fwrite(buffer_ptr, 1, strlen(buffer_ptr), fp_log);
-            if (m_bHtml) {
-                fwrite(HTML_FOOTER, 1, strlen(HTML_FOOTER), fp_log);
+            if (!m_bHtml || seekHtmlAppend(fp_log, HTML_FOOTER)) {
+                fwrite(buffer_ptr, 1, strlen(buffer_ptr), fp_log);
+                if (m_bHtml) {
+                    fwrite(HTML_FOOTER, 1, strlen(HTML_FOOTER), fp_log);
+                }
             }
             fclose(fp_log);
         }
