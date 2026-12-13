@@ -453,7 +453,7 @@ void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TC
     }
     std::string buffer_char;
 #ifdef UNICODE
-    char *buffer_ptr = NULL;
+    const char *buffer_ptr = nullptr;
     DWORD mode = 0;
     bool stderr_write_to_console = 0 != GetConsoleMode(hStdErr, &mode); //stderrの出力先がコンソールかどうか
     if (m_pStrLog.length() > 0 || !stderr_write_to_console) {
@@ -467,6 +467,8 @@ void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TC
         buffer_ptr = &buffer_char[0];
     }
 #endif
+    const auto html = m_bHtml ? convert_to_html(buffer_char) : std::string();
+    if (m_bHtml) buffer_ptr = html.c_str();
     std::lock_guard<std::mutex> lock(*m_mtx.get());
     if (m_pStrLog.length() > 0) {
         FILE *fp_log = NULL;
@@ -478,12 +480,7 @@ void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TC
                 _fseeki64(fp_log, 0, SEEK_SET);
                 _fseeki64(fp_log, pos -1 * strlen(HTML_FOOTER), SEEK_CUR);
             }
-            if (m_bHtml) {
-                const auto html = convert_to_html(buffer_char);
-                fwrite(html.data(), 1, html.size(), fp_log);
-            } else {
-                fwrite(buffer_ptr, 1, strlen(buffer_ptr), fp_log);
-            }
+            fwrite(buffer_ptr, 1, strlen(buffer_ptr), fp_log);
             if (m_bHtml) {
                 fwrite(HTML_FOOTER, 1, strlen(HTML_FOOTER), fp_log);
             }
@@ -509,7 +506,7 @@ void RGYLog::write_log(RGYLogLevel log_level, const RGYLogType logtype, const TC
         } else {
 #ifdef UNICODE
             if (!stderr_write_to_console) //出力先がリダイレクトされるならANSIで
-                fputs(buffer_ptr, stderr);
+                fputs(buffer_char.c_str(), stderr);
             if (stderr_write_to_console) //出力先がコンソールならWCHARで
 #endif
                 rgy_print_stderr(log_level, buffer, hStdErr, m_disableColor);
