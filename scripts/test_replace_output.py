@@ -401,6 +401,27 @@ class Tester:
                 for number in (VIDEO, AUDIO):
                     assert [((p - offset) % WRAP, (d - offset) % WRAP) for p, d in output.times.get(number, [])] == base.times[number], (options, position)
 
+    def test_replace_delay_audio_tracks(self):
+        """--replace-delayでは、2つ目以降の音声も、開始点以降に始まるPESの先頭から出力する。"""
+        second, delayed, source, tables = 0x102, [], [], 0
+        for packet in self.source:
+            if pid(packet) == PMT:
+                packet = pmt_packet(tables, 0, VIDEO, [(2, VIDEO, b""), (0x0f, AUDIO, b"\x52\x01\x10"), (0x0f, second, b"\x52\x01\x11")])
+                tables += 1
+            source.append(packet)
+            if pid(packet) == AUDIO:  # 放送のように、2つの音声のパケットが交互に並ぶようにする
+                delayed.append(packet[:2] + bytes([second & 255]) + packet[3:])
+                if len(delayed) > 6:
+                    source.append(delayed.pop(0))
+        first = Output(b"".join(source)).video()[0][0]
+        for delay in range(30000, 90000, 7000):
+            packets = self.replace(source, "--replace-delay", delay).packets
+            for number in (AUDIO, second):
+                start = next(p for p in packets if pid(p) == number and p[3] & 0x10)
+                assert start[1] & 0x40, (hex(number), delay, "PESの途中から出力されています")
+                pts = read_timestamp(start[payload_offset(start) + 9:])
+                assert pts >= first + delay - 1920, (hex(number), delay, pts - first)
+
     def test_caption_timestamp(self):
         """映像・音声以外のPTSを、先頭パケットの時刻として使わない。"""
         offset = 20 * 90000

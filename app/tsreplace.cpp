@@ -3031,7 +3031,7 @@ RGY_ERR TSReplace::restruct() {
     // 出力状態の初期化
     auto outputState = (trimHead() && m_startTimestampSrc != TIMESTAMP_INVALID_VALUE) ? TSROutputState::Cutting : TSROutputState::Output;
     m_outputStarted = outputState == TSROutputState::Output;
-    bool replaceDelayOutputAudioStarted = false; // m_replaceDelay > 0の場合に、音声出力を開始したかどうかのフラグ
+    std::vector<uint16_t> replaceDelayStartedAudioPIDs; // m_replaceDelay > 0の場合に、出力を開始した音声のPID
     bool tailTrimReached = false;
     std::vector<uint16_t> tailAudioPIDs;
     std::vector<uint16_t> tailTextPIDs;
@@ -3331,12 +3331,25 @@ RGY_ERR TSReplace::restruct() {
                         } else {
                             bool outputPkt = true;
                             if (trimHead() && ret.stream.type == RGYTSStreamType::ADTS_TRANSPORT) {
-                                if (!replaceDelayOutputAudioStarted) {
-                                    // まだ出力を開始していない音声
+                                auto& startedPIDs = replaceDelayStartedAudioPIDs;
+                                if (std::find(startedPIDs.begin(), startedPIDs.end(), tspkt->header.PID) == startedPIDs.end()) {
+                                    // まだ出力を開始していない音声。PESの途中から出力しないよう、開始の判定は音声ごとに行う。
                                     const auto audioSampleThreshold = 1024 * TS_TIMEBASE / 48000;
-                                    if (validPTS
-                                        && diffTimestampTsAMinusB(ret.pts, getStartPointPTS() - audioSampleThreshold) >= 0) {
-                                        replaceDelayOutputAudioStarted = true; // 出力を開始
+                                    auto pts = validPTS ? ret.pts : TIMESTAMP_INVALID_VALUE;
+                                    bool start = false;
+                                    if (ret.pts == TIMESTAMP_INVALID_VALUE && tspkt->header.PayloadStartFlag) {
+                                        // demuxerは最初の音声のPTSしか返さないので、ほかの音声はここで取得する。
+                                        if (const auto payload = tspkt->payload(); payload != nullptr) {
+                                            pts = RGYTSDemuxer::parsePESHeader(payload, tspkt->header.payloadSize).pts;
+                                        }
+                                        // PTSを取得できないPESでは、ほかの音声が開始していれば出力を開始する。
+                                        start = pts == TIMESTAMP_INVALID_VALUE && !startedPIDs.empty();
+                                    }
+                                    if (pts != TIMESTAMP_INVALID_VALUE) {
+                                        start = diffTimestampTsAMinusB(pts, getStartPointPTS() - audioSampleThreshold) >= 0;
+                                    }
+                                    if (start) {
+                                        startedPIDs.push_back(tspkt->header.PID); // 出力を開始
                                     } else {
                                         outputPkt = false;
                                     }
