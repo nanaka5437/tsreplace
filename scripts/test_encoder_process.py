@@ -9,7 +9,7 @@ import sys
 import threading
 from pathlib import Path
 
-from test_replace_output import AUDIO, Output, pid, run
+from test_replace_output import AUDIO, PMT, VIDEO, Output, pid, pmt_packet, run, split
 
 TIMEOUT = 60
 STALL_MESSAGE = "Encoder made no progress for 5 seconds"
@@ -261,6 +261,25 @@ class Tester:
             assert self.encode("normal", self.video, args=args, option=option) == 0
             assert self.report.exists(), f"{option}でエンコーダーが起動していません"
             assert json.loads(self.report.read_text())["args"] == args, option
+
+    def test_ffmpeg_stream_selection(self):
+        """ffmpegには、PMTで音声が映像より先に並ぶ場合も、置き換える映像を渡す。"""
+        source, tables = [], 0
+        for packet in split(self.input.read_bytes()[:188 * 20000]):
+            if pid(packet) == PMT:
+                packet = pmt_packet(tables, 0, VIDEO, [(0x0f, AUDIO, b""), (2, VIDEO, b"")])
+                tables += 1
+            source.append(packet)
+        audio_first = self.root / "audio-first.ts"
+        audio_first.write_bytes(b"".join(source))
+        self.output.unlink(missing_ok=True)
+        with open(self.root / "log.txt", "wb") as log:
+            process = subprocess.Popen([str(a) for a in (self.exe, "-i", audio_first, "-o", self.output, "-e", self.ffmpeg, "-i", "-",
+                                       "-c:v", "libx264", "-preset", "ultrafast", "-f", "mpegts", "-")],
+                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log)
+        assert self.wait(process) == 0, (self.root / "log.txt").read_text(errors="replace")[-400:]
+        frames = len(Output(b"".join(source)).video())
+        assert abs(len(Output(self.output.read_bytes()).video()) - frames) <= 2, frames
 
     def test_noisy_version(self):
         """種類の確認に大量のメッセージを出力するエンコーダーでも止まらず、確認用のプロセスとパイプを残さない。"""
