@@ -47,6 +47,8 @@ jobs:
         architecture: [x64, x86]
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: recursive
       - name: Build static FFmpeg and OpenH264
         shell: pwsh
         run: ./Write_TSReplac/prepare-ffmpeg.ps1 -Architecture ${{ matrix.architecture }} -VcpkgRoot $env:VCPKG_INSTALLATION_ROOT

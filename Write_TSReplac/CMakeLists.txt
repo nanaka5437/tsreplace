@@ -57,7 +57,9 @@ set_target_properties(settings_darkmode PROPERTIES CXX_STANDARD 20)
 target_include_directories(settings_darkmode PUBLIC "${_dark}/include" PRIVATE "${_dark}/src")
 target_compile_definitions(settings_darkmode PRIVATE _WINDOWS STRICT_TYPED_ITEMIDS VC_EXTRALEAN SUPPORT_UTF8
   _DARKMODELIB_NO_INI_CONFIG _DARKMODELIB_CUSTOM_MEM=0x002 _DARKMODELIB_WINDOW_ONLY _DARKMODELIB_USE_SCROLLBAR_FIX=0)
-target_compile_options(settings_darkmode PRIVATE /Zc:__cplusplus)
+# Compile darkmodelib with Windows 10 message declarations (e.g. WM_DPICHANGED_AFTERPARENT)
+# while keeping the core/plugin SDK target at _WIN32_WINNT=0x0602.
+target_compile_options(settings_darkmode PRIVATE /Zc:__cplusplus /U_WIN32_WINNT /D_WIN32_WINNT=0x0A00 /UWINVER /DWINVER=0x0A00)
 target_link_libraries(settings_darkmode PUBLIC comctl32 uxtheme dwmapi gdi32 advapi32 shlwapi)
 target_link_libraries(Write_TSReplac PRIVATE settings_darkmode)
 
