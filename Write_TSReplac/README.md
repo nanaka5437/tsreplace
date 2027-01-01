@@ -252,4 +252,4 @@ WSL2のUbuntu 24.04（FFmpeg 6.1、NVIDIA RTX A4000）と、Debian 13（Proxmox 
 
 ## ライセンス
 
-本プラグインとtsreplace本体はMIT、FFmpegはLGPL-2.1-or-later、OpenH264はBSD-2-Clause、NVENC用のヘッダー（nv-codec-headers）とAMFのヘッダー、QSV用のoneVPLディスパッチャー（libvpl）はMITです。GUIのdarkmodelibはMPL-2.0（一部MIT）で、対応ソース・変更点・各ライセンスを`third_party/darkmodelib`に収録しています。Linux版はFFmpegを同梱せず、各環境のライブラリとそのライセンスに従います。Windows版の静的リンクしたHostを配布する際は対応ソースと再リンク手順、各ライセンスを同梱・提供してください。`package_sources.py`はアプリケーションソース、FFmpeg/OpenH264/libvplソース、vcpkgポートと再ビルド手順をまとめます。
+本プラグインとtsreplace本体はMIT、FFmpegはLGPL-2.1-or-later、OpenH264はBSD-2-Clause、NVENC用のヘッダー（nv-codec-headers）とAMFのヘッダー、QSV用のoneVPLディスパッチャー（libvpl）はMITです。GUIのdarkmodelibはMPL-2.0（一部MIT）で、`third_party/darkmodelib`（`https://github.com/nanaka5437/win32-darkmodelib` のサブモジュール）にソースと各ライセンスを収録しています。Linux版はFFmpegを同梱せず、各環境のライブラリとそのライセンスに従います。Windows版の静的リンクしたHostを配布する際は対応ソースと再リンク手順、各ライセンスを同梱・提供してください。`package_sources.py`はアプリケーションソース、FFmpeg/OpenH264/libvplソース、vcpkgポートと再ビルド手順をまとめます。

@@ -29,10 +29,12 @@ def main():
     amf = args.amf_source or newest_source(args.vcpkg_root / "buildtrees/amd-amf/src")
     libvpl = args.libvpl_source or newest_source(args.vcpkg_root / "buildtrees/libvpl/src")
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    tracked = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=repo).split(b"\0")
+    tracked = subprocess.check_output(["git", "ls-files", "--cached", "--recurse-submodules", "-z"], cwd=repo).split(b"\0")
+    untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repo).split(b"\0")
+    files = dict.fromkeys(tracked + untracked)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=args.vcpkg_root).decode().strip()
     with zipfile.ZipFile(args.output, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for value in tracked:
+        for value in files:
             if not value:
                 continue
             relative = value.decode("utf-8")
@@ -56,8 +58,8 @@ The application/plugin sources are under tsreplace/. See Write_TSReplac/README.m
 The plugin source code is MIT; FFmpeg is LGPL-2.1-or-later; OpenH264 is BSD-2-Clause.
 The nv-codec-headers used for NVENC, the AMF headers and the oneVPL dispatcher (libvpl) used for QSV
 are MIT; the GPU drivers and the Intel QSV runtime are not included.
-Vendored darkmodelib is MPL-2.0 with MIT portions; its source, local changes and
-license notices are under tsreplace/Write_TSReplac/third_party/darkmodelib/.
+darkmodelib (git submodule from https://github.com/nanaka5437/win32-darkmodelib) is MPL-2.0 with MIT portions;
+its source and license notices are under tsreplace/Write_TSReplac/third_party/darkmodelib/.
 FFmpeg was built without GPL/nonfree/x264. Source license texts are included.
 The ffmpeg/ tree, when supplied, already contains the vcpkg source patches.
 An OpenH264 tar.gz, when supplied, is the original v2.6.0 source; its meson patch is

@@ -1,3 +1,6 @@
 [submodule "build_pkg"]
 	path = build_pkg
 	url = https://github.com/rigaya/build_pkg.git
+[submodule "Write_TSReplac/third_party/darkmodelib"]
+	path = Write_TSReplac/third_party/darkmodelib
+	url = https://github.com/nanaka5437/win32-darkmodelib.git
